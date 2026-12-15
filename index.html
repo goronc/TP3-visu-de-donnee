@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP3 — Tonnage de DEEE en déchèterie par département (2009–2021)</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+  :root {
+    --surface-1:      #ffffff;
+    --page-plane:     #f9f9f9;
+    --text-primary:   #191919;
+    --text-secondary: #666666;
+    --gridline:       #e7e7e7;
+    --baseline:       #c2c2c2;
+    --no-data:        #e7e7e7;
+    --accent:         #257de0;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page-plane);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 3rem;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    margin: 0 0 0.25rem;
+  }
+
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    margin: 0 0 1.5rem;
+  }
+
+  .panel {
+    background: var(--surface-1);
+    border: 1px solid var(--gridline);
+    border-radius: 8px;
+    padding: 1.5rem;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+
+  .controls label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  #annee-label {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  #slider {
+    flex: 1 1 260px;
+    min-width: 200px;
+    accent-color: var(--accent);
+  }
+
+  .map-caption {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin: 0 0 0.5rem;
+  }
+
+  #map-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  #map-container svg {
+    width: 100%;
+    height: auto;
+    max-width: 620px;
+    display: block;
+  }
+
+  path.departement {
+    stroke: var(--surface-1);
+    stroke-width: 0.6;
+    cursor: pointer;
+    transition: stroke-width 0.15s ease;
+  }
+
+  path.departement:hover {
+    stroke: var(--text-primary);
+    stroke-width: 1.3;
+  }
+
+  .legend {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+
+  .legend-bar {
+    width: 260px;
+    height: 12px;
+    border-radius: 2px;
+    border: 1px solid var(--baseline);
+  }
+
+  .legend-labels {
+    display: flex;
+    justify-content: space-between;
+    width: 260px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .legend-title {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .legend-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--no-data);
+    border: 1px solid var(--baseline);
+    vertical-align: -1px;
+    margin-right: 0.35rem;
+  }
+
+  .no-data-note {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    text-align: center;
+    margin-top: 0.4rem;
+  }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--text-primary);
+    color: #ffffff;
+    padding: 0.45rem 0.65rem;
+    border-radius: 5px;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+    z-index: 10;
+    max-width: 220px;
+  }
+
+  .tooltip strong {
+    font-size: 0.88rem;
+  }
+
+  footer {
+    margin-top: 1.5rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  footer a {
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Tonnage de DEEE collecté en déchèterie, par département</h1>
+
+    <div class="panel">
+      <div class="controls">
+        <label for="slider">Année : <span id="annee-label">2009</span></label>
+        <input id="slider" type="range" value="0" min="0" max="6" step="1">
+      </div>
+
+      <p class="map-caption">Tonnage de DEEE collecté en <span id="annee-caption">2009</span> (en tonnes)</p>
+
+      <div id="map-container"></div>
+
+      <div class="legend">
+        <div class="legend-title">Tonnage (t)</div>
+        <svg class="legend-bar" id="legend-gradient"></svg>
+        <div class="legend-labels">
+          <span id="legend-min">0</span>
+          <span id="legend-max">0</span>
+        </div>
+      </div>
+      <p class="no-data-note"><span class="legend-swatch"></span>Pas de donnée disponible pour ce département / cette année</p>
+    </div>
+
+    
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    // ---------------------------------------------------------------
+    // 1. Chargement du fond de carte
+    // ---------------------------------------------------------------
+    const width = 620;
+    const height = 580;
+
+    const svg = d3.select("#map-container")
+      .append("svg")
+      .attr("viewBox", `0 0 ${width} ${height}`)
+      .attr("role", "img")
+      .attr("aria-label", "Carte des départements français colorée selon le tonnage de DEEE collecté en déchèterie");
+
+    const g = svg.append("g");
+
+    const projection = d3.geoConicConformal()
+      .center([2.454071, 46.279229])
+      .scale(2800);
+
+    const path = d3.geoPath(projection);
+
+    const tooltip = d3.select("#tooltip");
+
+    // ---------------------------------------------------------------
+    // 4. Ajustement dynamique de l'échelle chromatique
+    // ---------------------------------------------------------------
+    const rampSteps = [
+      "#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced",
+      "#338ced", "#257de0", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"
+    ];
+    const interpolator = d3.interpolateRgbBasis(rampSteps);
+    const color = d3.scaleSequential(interpolator).domain([0, 10000]);
+
+    const noDataColor = "#e7e7e7";
+
+    // ---------------------------------------------------------------
+    // 2. Chargement et jointure des données
+    // ---------------------------------------------------------------
+    const annees = ["2009", "2011", "2013", "2015", "2017", "2019", "2021"];
+
+    Promise.all([
+      d3.json("data/departements.geojson"),
+      d3.csv("data/dechets_deee.csv")
+    ]).then(([geojson, data]) => {
+
+      // 6. Traitement multi-années
+      for (const feature of geojson.features) {
+        const code = feature.properties.code;
+        const valeursParAnnee = {};
+        for (const annee of annees) {
+          const match = data.find(d => d.C_DEPT === code && d.ANNEE === annee);
+          // 3. Métadonnées et types
+          if (match) valeursParAnnee[annee] = parseFloat(match.TONNAGE_T);
+        }
+        feature.properties.valeursParAnnee = valeursParAnnee;
+      }
+
+      projection.translate([0, 0]);
+      const bounds = path.bounds(geojson);
+      const tx = width / 2 - (bounds[0][0] + bounds[1][0]) / 2;
+      const ty = height / 2 - (bounds[0][1] + bounds[1][1]) / 2;
+      projection.translate([tx, ty]);
+
+      g.selectAll("path.departement")
+        .data(geojson.features)
+        .join("path")
+        .attr("class", "departement")
+        .attr("d", path)
+        .on("mouseover", function (event, d) {
+          tooltip.style("opacity", 1);
+          d3.select(this).raise();
+        })
+        .on("mousemove", function (event, d) {
+          const annee = annees[+d3.select("#slider").property("value")];
+          const valeur = d.properties.valeursParAnnee[annee];
+          const texte = valeur !== undefined
+            ? `${d3.format(",.0f")(valeur).replace(/,/g, " ")} t`
+            : "Pas de donnée";
+          tooltip.html(`<strong>${d.properties.nom}</strong><br>${texte}`)
+            .style("left", (event.clientX + 14) + "px")
+            .style("top", (event.clientY - 10) + "px");
+        })
+        .on("mouseout", function () {
+          tooltip.style("opacity", 0);
+        });
+
+
+      const legendSvg = d3.select("#legend-gradient");
+      const defs = legendSvg.append("defs");
+      const gradient = defs.append("linearGradient")
+        .attr("id", "legend-gradient-fill")
+        .attr("x1", "0%").attr("x2", "100%")
+        .attr("y1", "0%").attr("y2", "0%");
+
+      rampSteps.forEach((hex, i) => {
+        gradient.append("stop")
+          .attr("offset", `${(i / (rampSteps.length - 1)) * 100}%`)
+          .attr("stop-color", hex);
+      });
+
+      legendSvg.append("rect")
+        .attr("width", "100%")
+        .attr("height", "100%")
+        .attr("fill", "url(#legend-gradient-fill)");
+
+      // ---------------------------------------------------------------
+      // 7. Fonction de mise à jour
+      // ---------------------------------------------------------------
+      function drawMap(annee) {
+        const valeurs = geojson.features
+          .map(d => d.properties.valeursParAnnee[annee])
+          .filter(v => v !== undefined);
+
+        const [min, max] = d3.extent(valeurs);
+        color.domain([min, max]);
+
+        g.selectAll("path.departement")
+          .transition()
+          .duration(400)
+          .style("fill", d => {
+            const valeur = d.properties.valeursParAnnee[annee];
+            return valeur !== undefined ? color(valeur) : noDataColor;
+          });
+
+        d3.select("#legend-min").text(d3.format(",.0f")(min).replace(/,/g, " "));
+        d3.select("#legend-max").text(d3.format(",.0f")(max).replace(/,/g, " "));
+        d3.select("#annee-caption").text(annee);
+      }
+
+      // ---------------------------------------------------------------
+      // 8. Curseur temporel (Slider)
+      // ---------------------------------------------------------------
+      d3.select("#slider").on("input", function () {
+        const annee = annees[+this.value];
+        d3.select("#annee-label").text(annee);
+        drawMap(annee);
+      });
+
+      drawMap(annees[0]);
+    });
+  </script>
+</body>
+</html>
