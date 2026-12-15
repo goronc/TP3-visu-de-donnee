@@ -1,0 +1,178 @@
+:root {
+  --surface-1:      #ffffff;
+  --page-plane:     #f9f9f9;
+  --text-primary:   #191919;
+  --text-secondary: #666666;
+  --gridline:       #e7e7e7;
+  --baseline:       #c2c2c2;
+  --no-data:        #e7e7e7;
+  --accent:         #257de0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page-plane);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 0.25rem;
+}
+
+.subtitle {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  margin: 0 0 1.5rem;
+}
+
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--gridline);
+  border-radius: 8px;
+  padding: 1.5rem;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.controls label {
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#annee-label {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+#slider {
+  flex: 1 1 260px;
+  min-width: 200px;
+  accent-color: var(--accent);
+}
+
+.map-caption {
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin: 0 0 0.5rem;
+}
+
+#map-container {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+#map-container svg {
+  width: 100%;
+  height: auto;
+  max-width: 620px;
+  display: block;
+}
+
+path.departement {
+  stroke: var(--surface-1);
+  stroke-width: 0.6;
+  cursor: pointer;
+  transition: stroke-width 0.15s ease;
+}
+
+path.departement:hover {
+  stroke: var(--text-primary);
+  stroke-width: 1.3;
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.legend-bar {
+  width: 260px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid var(--baseline);
+}
+
+.legend-labels {
+  display: flex;
+  justify-content: space-between;
+  width: 260px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-title {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--no-data);
+  border: 1px solid var(--baseline);
+  vertical-align: -1px;
+  margin-right: 0.35rem;
+}
+
+.no-data-note {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-top: 0.4rem;
+}
+
+.tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--text-primary);
+  color: #ffffff;
+  padding: 0.45rem 0.65rem;
+  border-radius: 5px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+  z-index: 10;
+  max-width: 220px;
+}
+
+.tooltip strong {
+  font-size: 0.88rem;
+}
+
+footer {
+  margin-top: 1.5rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+footer a {
+  color: var(--accent);
+}
